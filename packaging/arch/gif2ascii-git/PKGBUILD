@@ -1,0 +1,50 @@
+# Maintainer: angelmh2012-cloud
+pkgname=gif2ascii-git
+pkgver=r0.0000000
+pkgrel=1
+pkgdesc='Convert GIFs (with transparency) to colour ASCII art: play in the terminal or export ANSI/GIF (git version)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/angelmh2012-cloud/gif2ascii'
+license=('MIT')
+depends=('gcc-libs')
+makedepends=('cargo' 'git')
+provides=('gif2ascii')
+conflicts=('gif2ascii')
+source=("$pkgname::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$pkgname"
+  printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release -p gif2ascii
+}
+
+check() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo test --frozen --release -p gif2ascii-core
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 target/release/gif2ascii "$pkgdir/usr/bin/gif2ascii"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/gif2ascii/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/gif2ascii/README.md"
+
+  target/release/gif2ascii --completions bash | install -Dm644 /dev/stdin "$pkgdir/usr/share/bash-completion/completions/gif2ascii"
+  target/release/gif2ascii --completions zsh  | install -Dm644 /dev/stdin "$pkgdir/usr/share/zsh/site-functions/_gif2ascii"
+  target/release/gif2ascii --completions fish | install -Dm644 /dev/stdin "$pkgdir/usr/share/fish/vendor_completions.d/gif2ascii.fish"
+}

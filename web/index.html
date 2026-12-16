@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gif2ascii — GIF a ASCII a color</title>
+<meta name="description" content="Convierte GIFs (con transparencia) en arte ASCII a color y expórtalos como ANSI o GIF. Todo se procesa en tu navegador.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%230d1014%27/%3E%3Cpath d=%27M3 11l3-6 2 4 2-3 3 5z%27 fill=%27%234ade80%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="gif2ascii"><span class="brand-mark">▓▒░</span> gif2ascii</a>
+  <p class="tag" data-i18n="tagline">GIF → ASCII a color, con transparencia</p>
+  <nav>
+    <a href="https://github.com/angelmh2012-cloud/gif2ascii#install" data-i18n="navCli">CLI</a>
+    <a href="https://github.com/angelmh2012-cloud/gif2ascii">GitHub</a>
+    <button id="lang" class="chip" type="button" aria-label="Language">EN</button>
+  </nav>
+</header>
+
+<div id="banner" class="banner" role="alert" hidden></div>
+
+<main class="layout">
+  <aside class="panel" aria-label="Ajustes">
+    <section>
+      <h2 data-i18n="secImage">Imagen</h2>
+      <label class="field"><span><b data-i18n="width">Ancho</b> <output id="o-cols">80</output> <small data-i18n="chars">car.</small></span>
+        <input id="cols" type="range" min="10" max="300" value="80"></label>
+      <label class="field"><span><b data-i18n="aspect">Proporción del carácter</b> <output id="o-aspect">0.50</output></span>
+        <input id="aspect" type="range" min="0.3" max="1" step="0.01" value="0.5"></label>
+      <label class="field"><span><b data-i18n="brightness">Brillo</b> <output id="o-brightness">0</output></span>
+        <input id="brightness" type="range" min="-100" max="100" value="0"></label>
+      <label class="field"><span><b data-i18n="contrast">Contraste</b> <output id="o-contrast">1.00</output></span>
+        <input id="contrast" type="range" min="0.2" max="3" step="0.05" value="1"></label>
+      <label class="field"><span><b data-i18n="alpha">Umbral de transparencia</b> <output id="o-alpha">128</output></span>
+        <input id="alpha" type="range" min="1" max="255" value="128"></label>
+    </section>
+
+    <section>
+      <h2 data-i18n="secChars">Caracteres</h2>
+      <label class="field"><span><b data-i18n="charset">Rampa</b> <small data-i18n="darkToLight">de oscuro a claro</small></span>
+        <select id="charset"></select></label>
+      <input id="custom" type="text" spellcheck="false" autocomplete="off" placeholder=" .:-=+*#%@" hidden aria-label="Rampa personalizada">
+      <label class="check"><input id="invert" type="checkbox"> <span data-i18n="invert">Invertir (fondos claros)</span></label>
+    </section>
+
+    <section>
+      <h2 data-i18n="secView">Vista</h2>
+      <div class="seg" role="radiogroup" aria-label="Color">
+        <label><input type="radio" name="color" value="color" checked><span data-i18n="colorFull">Color</span></label>
+        <label><input type="radio" name="color" value="mono"><span data-i18n="colorMono">Mono</span></label>
+      </div>
+      <label class="field inline" id="monoRow" hidden><span data-i18n="monoColor">Color del texto</span><input id="monoColor" type="color" value="#4ade80"></label>
+      <div class="field"><span><b data-i18n="stageBg">Fondo</b></span>
+        <div class="seg" role="radiogroup" aria-label="Fondo">
+          <label><input type="radio" name="bg" value="checker" checked><span data-i18n="bgChecker">Cuadros</span></label>
+          <label><input type="radio" name="bg" value="dark"><span data-i18n="bgDark">Oscuro</span></label>
+          <label><input type="radio" name="bg" value="light"><span data-i18n="bgLight">Claro</span></label>
+          <label><input type="radio" name="bg" value="custom"><span data-i18n="bgCustom">Color</span></label>
+        </div>
+        <input id="bgColor" type="color" value="#101820" hidden aria-label="Color de fondo">
+      </div>
+      <label class="check"><input id="fit" type="checkbox" checked> <span data-i18n="fit">Ajustar al ancho disponible</span></label>
+      <label class="field" id="sizeRow"><span><b data-i18n="fontSize">Tamaño de letra</b> <output id="o-size">8</output> px</span>
+        <input id="size" type="range" min="3" max="24" step="0.5" value="8" disabled></label>
+    </section>
+
+    <p class="priv" data-i18n="privacy">Todo se procesa en tu navegador; el GIF no se sube a ningún servidor.</p>
+  </aside>
+
+  <section class="work">
+    <div id="stage" class="stage checker" tabindex="-1">
+      <div id="drop" class="drop">
+        <p class="drop-big" data-i18n="dropTitle">Suelta un GIF aquí</p>
+        <p data-i18n="dropOr">o elige un archivo</p>
+        <div class="row">
+          <button id="pick" class="btn primary" type="button" data-i18n="pick">Elegir GIF…</button>
+          <button id="sample" class="btn" type="button" data-i18n="sample">Probar con un ejemplo</button>
+        </div>
+        <input id="file" type="file" accept="image/gif" hidden>
+      </div>
+      <pre id="out" aria-label="Resultado ASCII" hidden></pre>
+    </div>
+
+    <div id="bar" class="bar" hidden>
+      <button id="play" class="btn icon" type="button" aria-label="Pausa">⏸</button>
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Fotograma">
+      <span id="counter" class="mono muted">1 / 1</span>
+      <label class="speed"><span data-i18n="speed">Velocidad</span>
+        <select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <button id="change" class="btn" type="button" data-i18n="change">Cambiar GIF</button>
+    </div>
+    <p id="info" class="info mono muted" hidden></p>
+
+    <div id="export" class="export" hidden>
+      <h2 data-i18n="secExport">Exportar</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>ANSI <small>.ans / .txt</small></h3>
+          <label class="field inline"><span data-i18n="depth">Color</span>
+            <select id="depth"><option value="truecolor">24-bit</option><option value="ansi256">256</option></select></label>
+          <label class="field inline"><span data-i18n="scope">Fotogramas</span>
+            <select id="scope"><option value="all" data-i18n="scopeAll">Todos</option><option value="current" data-i18n="scopeCur">Solo el actual</option></select></label>
+          <div class="row">
+            <button id="dl-ans" class="btn" type="button">.ans</button>
+            <button id="dl-txt" class="btn" type="button">.txt</button>
+            <button id="copy" class="btn" type="button" data-i18n="copyText">Copiar texto</button>
+          </div>
+          <p class="hint" data-i18n="ansHint">Varios fotogramas se separan con un salto de página (0x0C).</p>
+        </div>
+        <div class="card">
+          <h3>GIF <small data-i18n="gifSub">re-renderizado</small></h3>
+          <label class="field inline"><span data-i18n="gifScale">Escala</span>
+            <select id="gscale"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+          <label class="field inline"><span data-i18n="gifBg">Fondo</span>
+            <select id="gbg"><option value="transparent" data-i18n="gifTransparent">Transparente</option><option value="color" data-i18n="gifSolid">Color sólido</option></select>
+            <input id="gbgColor" type="color" value="#000000" hidden aria-label="Color de fondo del GIF"></label>
+          <div class="row"><button id="dl-gif" class="btn primary" type="button" data-i18n="dlGif">Descargar GIF</button></div>
+          <p id="gifDim" class="hint mono"></p>
+        </div>
+        <div class="card">
+          <h3>CLI</h3>
+          <p class="hint" data-i18n="cliHint">El mismo resultado desde la terminal:</p>
+          <code id="cli" class="cli"></code>
+          <div class="row"><button id="copyCli" class="btn" type="button" data-i18n="copyCmd">Copiar comando</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><span>MIT · <a href="https://github.com/angelmh2012-cloud/gif2ascii">github.com/angelmh2012-cloud/gif2ascii</a></span></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
