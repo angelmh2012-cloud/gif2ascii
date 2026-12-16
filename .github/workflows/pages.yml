@@ -30,7 +30,7 @@ jobs:
         run: wasm-pack build crates/wasm --release --target web --out-dir ../../web/pkg --out-name gif2ascii
       - name: Drop files that are not needed on the site
         run: rm -f web/pkg/.gitignore web/pkg/package.json web/pkg/README.md
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
