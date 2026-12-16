@@ -1,0 +1,21 @@
+[package]
+name = "gif2ascii"
+description = "Convert GIFs (with transparency) to colour ASCII art: play in the terminal or export .ans/.txt/.gif"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+keywords = ["gif", "ascii", "ansi", "terminal", "cli"]
+categories = ["command-line-utilities", "multimedia::images"]
+
+[[bin]]
+name = "gif2ascii"
+path = "src/main.rs"
+
+[dependencies]
+gif2ascii-core = { path = "../core", version = "0.1.0", features = ["parallel"] }
+clap = { version = "4", features = ["derive", "wrap_help"] }
+clap_complete = "4"
+crossterm = "0.29"

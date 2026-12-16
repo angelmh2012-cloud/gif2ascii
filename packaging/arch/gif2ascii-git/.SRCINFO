@@ -1,0 +1,17 @@
+pkgbase = gif2ascii-git
+	pkgdesc = Convert GIFs (with transparency) to colour ASCII art: play in the terminal or export ANSI/GIF (git version)
+	pkgver = r0.0000000
+	pkgrel = 1
+	url = https://github.com/angelmh2012-cloud/gif2ascii
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	makedepends = cargo
+	makedepends = git
+	depends = gcc-libs
+	provides = gif2ascii
+	conflicts = gif2ascii
+	source = gif2ascii-git::git+https://github.com/angelmh2012-cloud/gif2ascii.git
+	sha256sums = SKIP
+
+pkgname = gif2ascii-git

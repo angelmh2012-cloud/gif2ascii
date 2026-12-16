@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  binaries:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, ext: tar.gz }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, ext: tar.gz }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, ext: zip }
+          - { os: macos-latest, target: aarch64-apple-darwin, ext: tar.gz }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --release --locked -p gif2ascii --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          name="gif2ascii-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          mkdir "$name"
+          cp LICENSE README.md "$name"/
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            cp "target/${{ matrix.target }}/release/gif2ascii.exe" "$name"/
+            7z a "$name.zip" "$name" >/dev/null
+          else
+            cp "target/${{ matrix.target }}/release/gif2ascii" "$name"/
+            tar czf "$name.tar.gz" "$name"
+          fi
+          echo "ASSET=$name.${{ matrix.ext }}" >> "$GITHUB_ENV"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ASSET }}
+          generate_release_notes: true
+
+  # A ready-to-install Arch package: sudo pacman -U gif2ascii-*.pkg.tar.zst
+  arch-package:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    continue-on-error: true
+    steps:
+      - name: Install build tools
+        run: pacman -Syu --noconfirm --needed rust git
+      - uses: actions/checkout@v4
+      - name: Build package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          useradd -m builder
+          install -d -o builder /build
+          cp packaging/arch/PKGBUILD /build/PKGBUILD
+          sed -i "s/^pkgver=.*/pkgver=${version}/" /build/PKGBUILD
+          # Use the checked-out sources instead of downloading the tag archive.
+          git archive --format=tar.gz --prefix="gif2ascii-${version}/" HEAD -o "/build/gif2ascii-${version}.tar.gz"
+          chown -R builder /build
+          cd /build && su builder -c "makepkg --noconfirm --skipchecksums -s"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: /build/*.pkg.tar.zst
+
+  # Updates the AUR package. Enable it by creating the repository variable PUBLISH_AUR=true and the
+  # secrets AUR_SSH_PRIVATE_KEY, AUR_USERNAME and AUR_EMAIL (see packaging/arch/README.md).
+  aur:
+    needs: binaries
+    runs-on: ubuntu-latest
+    if: ${{ vars.PUBLISH_AUR == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set pkgver from the tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          sed -i "s/^pkgver=.*/pkgver=${version}/; s/^pkgrel=.*/pkgrel=1/" packaging/arch/PKGBUILD
+      - name: Publish gif2ascii to the AUR
+        # Pin this to a release tag of the action once you have chosen one.
+        uses: KSXGitHub/github-actions-deploy-aur@master
+        with:
+          pkgname: gif2ascii
+          pkgbuild: packaging/arch/PKGBUILD
+          updpkgsums: true
+          commit_username: ${{ secrets.AUR_USERNAME }}
+          commit_email: ${{ secrets.AUR_EMAIL }}
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: Update to ${{ github.ref_name }}
+          ssh_keyscan_types: rsa,ecdsa,ed25519

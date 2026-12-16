@@ -1,0 +1,23 @@
+[package]
+name = "gif2ascii-core"
+description = "Core library for gif2ascii: GIF decoding (with transparency), ASCII conversion, ANSI export and GIF re-rendering"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+# Convert frames in parallel (native only, not for wasm32).
+parallel = ["dep:rayon"]
+# Derive serde (De)Serialize for the option structs (used by the web build).
+serde = ["dep:serde"]
+
+[dependencies]
+gif = "0.14"
+font8x8 = { version = "0.3", default-features = false, features = ["unicode"] }
+rayon = { version = "1", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+
+[dev-dependencies]
+gif = "0.14"
