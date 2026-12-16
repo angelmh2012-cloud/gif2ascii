@@ -23,7 +23,7 @@ jobs:
           - { os: windows-latest, target: x86_64-pc-windows-msvc, ext: zip }
           - { os: macos-latest, target: aarch64-apple-darwin, ext: tar.gz }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -55,7 +55,7 @@ jobs:
     steps:
       - name: Install build tools
         run: pacman -Syu --noconfirm --needed rust git
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build package
         run: |
           version="${GITHUB_REF_NAME#v}"
@@ -78,7 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     if: ${{ vars.PUBLISH_AUR == 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set pkgver from the tag
         run: |
           version="${GITHUB_REF_NAME#v}"
