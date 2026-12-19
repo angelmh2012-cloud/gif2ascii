@@ -132,7 +132,7 @@ fn convert_with(frame: &RgbaFrame, w: usize, h: usize, o: &Resolved) -> AsciiFra
             let (mut sr, mut sg, mut sb, mut sa) = (0u64, 0u64, 0u64, 0u64);
             for y in y0..y1 {
                 let row = &frame.rgba[(y * w + x0) * 4..(y * w + x1) * 4];
-                for p in row.chunks_exact(4) {
+                for p in row.as_chunks::<4>().0 {
                     let a = p[3] as u64;
                     sr += p[0] as u64 * a;
                     sg += p[1] as u64 * a;

@@ -78,7 +78,7 @@ pub fn render_gif(frames: &[AsciiFrame], o: &RenderOptions) -> Result<Vec<u8>> {
     // Drawing + colour quantisation is the expensive part, so frames are built in parallel when possible.
     let build = |f: &AsciiFrame| -> Frame<'static> {
         let mut buf = vec![0u8; pw * ph * 4];
-        for px in buf.chunks_exact_mut(4) {
+        for px in buf.as_chunks_mut::<4>().0 {
             px.copy_from_slice(&bg);
         }
         for (i, cell) in f.cells.iter().enumerate() {
